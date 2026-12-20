@@ -182,3 +182,5 @@ already exists.
 ## License
 
 See [LICENSE](LICENSE).
+
+Project maintenance update - December 2026.
