@@ -104,6 +104,18 @@ class AmadeusFlightClient(BaseScraper):
     def flight_offers_endpoint(self) -> str:
         return f"https://{self.hostname}/v2/shopping/flight-offers"
 
+    @staticmethod
+    def _extract_access_token(payload: object) -> str | None:
+        """Extract a usable OAuth access token from an API response payload."""
+        if not isinstance(payload, dict):
+            return None
+
+        access_token = payload.get("access_token")
+        if not isinstance(access_token, str) or not access_token:
+            return None
+
+        return access_token
+
     def get_access_token(self) -> str | None:
         """Obtains or returns cached OAuth2 Bearer token using client_credentials grant."""
         if self.mock_mode or not (self.client_id and self.client_secret):
@@ -132,11 +144,18 @@ class AmadeusFlightClient(BaseScraper):
                 )
                 if resp.status_code == 200:
                     payload = resp.json()
-                    self._token = payload.get("access_token")
+                    access_token = self._extract_access_token(payload)
+                    if access_token is None:
+                        logger.error(
+                            "Amadeus OAuth2 response did not contain a valid access_token"
+                        )
+                        return None
+
+                    self._token = access_token
                     expires_in = payload.get("expires_in", 1799)
                     self._token_expires_at = time.time() + float(expires_in)
                     logger.info("Successfully refreshed Amadeus OAuth2 access token")
-                    return self._token
+                    return access_token
                 else:
                     logger.error(
                         "Amadeus OAuth2 token request failed: %s %s",
@@ -176,10 +195,17 @@ class AmadeusFlightClient(BaseScraper):
             )
             if resp.status_code == 200:
                 payload = resp.json()
-                self._token = payload.get("access_token")
+                access_token = self._extract_access_token(payload)
+                if access_token is None:
+                    logger.error(
+                        "Amadeus OAuth2 response did not contain a valid access_token"
+                    )
+                    return None
+
+                self._token = access_token
                 expires_in = payload.get("expires_in", 1799)
                 self._token_expires_at = time.time() + float(expires_in)
-                return self._token
+                return access_token
             else:
                 logger.error(
                     "Amadeus OAuth2 token async error: %s %s",

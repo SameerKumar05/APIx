@@ -58,6 +58,31 @@ from ingestion.orchestrator import (
 )
 
 
+class TestAmadeusFlightClient(unittest.TestCase):
+    """Unit tests for Amadeus OAuth response handling."""
+
+    def test_extract_access_token_accepts_non_empty_string(self) -> None:
+        self.assertEqual(
+            AmadeusFlightClient._extract_access_token(
+                {"access_token": "amadeus-test-token"}
+            ),
+            "amadeus-test-token",
+        )
+
+    def test_extract_access_token_rejects_missing_or_invalid_values(self) -> None:
+        self.assertIsNone(AmadeusFlightClient._extract_access_token({}))
+        self.assertIsNone(
+            AmadeusFlightClient._extract_access_token({"access_token": None})
+        )
+        self.assertIsNone(
+            AmadeusFlightClient._extract_access_token({"access_token": ""})
+        )
+        self.assertIsNone(
+            AmadeusFlightClient._extract_access_token({"access_token": 123})
+        )
+        self.assertIsNone(AmadeusFlightClient._extract_access_token(["not-a-payload"]))
+
+
 class TestMakeMyTripScraper(unittest.TestCase):
     """Unit tests for MakeMyTrip scraper implementation."""
 
